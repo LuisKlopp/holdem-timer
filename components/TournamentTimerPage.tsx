@@ -16,6 +16,7 @@ import {
 } from "@/api";
 import { CURRENT_SEASON } from "@/constants";
 import {
+  useActionTimer,
   useActiveTournamentGame,
   useBlindTimer,
   useCreateTournamentGame,
@@ -28,6 +29,8 @@ import {
 import type { BlindLevel } from "@/lib";
 import type { TournamentGameStore } from "@/store";
 
+import ActionTimerButton from "./ActionTimerButton";
+import ActionTimerDisplay from "./ActionTimerDisplay";
 import BlindInfo from "./BlindInfo";
 import ControlPanel from "./ControlPanel";
 import CurrentGamePanel from "./CurrentGamePanel";
@@ -63,6 +66,7 @@ export function TournamentTimerPage({
   title,
   useGameStore,
 }: TournamentTimerPageProps) {
+  const [isActionTimerOpen, setIsActionTimerOpen] = useState(false);
   const [isEndConfirmOpen, setIsEndConfirmOpen] = useState(false);
   const [isGameSetupOpen, setIsGameSetupOpen] = useState(false);
   const [isSeasonRankingOpen, setIsSeasonRankingOpen] = useState(false);
@@ -75,6 +79,7 @@ export function TournamentTimerPage({
     () => ({ gameType, seasonId }),
     [gameType, seasonId]
   );
+  const actionTimer = useActionTimer(gameScope);
   const hasPodiumStats = Boolean(podiumSeason);
   const podiumStatsQuery = usePodiumStats(
     podiumSeason?.id ?? CURRENT_SEASON.id,
@@ -274,8 +279,6 @@ export function TournamentTimerPage({
           </div>
         </header>
 
-        {currentGame ? <CurrentGamePanel game={currentGame} /> : null}
-
         {activeGameQuery.isError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300/20 bg-rose-300/10 px-4 py-3">
             <p className="text-sm font-semibold text-rose-100">
@@ -294,83 +297,85 @@ export function TournamentTimerPage({
           </div>
         ) : null}
 
-        <div className="mdl:gap-9 flex flex-col gap-4 sm:gap-7 lg:gap-14">
-          <section
-            className={
-              hasPodiumStats
-                ? "mdl:grid-cols-[minmax(0,1.5fr)_minmax(27rem,1.55fr)] grid gap-2.5 sm:gap-3.5 lg:grid-cols-[minmax(0,2.18fr)_minmax(0,1.44fr)]"
-                : "grid gap-2.5 sm:gap-3.5"
-            }
-          >
-            <div className="grid min-w-0 grid-cols-2 gap-2">
-              <TimerDisplay
-                animationKey={animationKey}
-                formattedTime={formattedTime}
-                isBreak={currentLevel.isBreak}
-                isRunning={isRunning}
+        <div className="flex flex-col gap-4 sm:gap-7 mdl:gap-7 xl:gap-9">
+          <div className="grid min-w-0 grid-cols-2 gap-2 mdl:hidden">
+            <LevelInfo
+              animationKey={animationKey}
+              currentLevel={currentLevel}
+              levelDurationMinutes={levelDurationMinutes}
+            />
+
+            <TimerDisplay
+              animationKey={animationKey}
+              formattedTime={formattedTime}
+              isBreak={currentLevel.isBreak}
+              isRunning={isRunning}
+            />
+          </div>
+
+          {podiumSeason ? (
+            <section className="grid min-w-0 grid-cols-2 gap-2 sm:gap-2.5 mdl:grid-cols-[minmax(18rem,0.9fr)_minmax(2rem,1fr)_minmax(13rem,0.58fr)_minmax(13rem,0.58fr)]">
+              <ActionTimerDisplay
+                errorMessage={actionTimer.errorMessage}
+                remainingSeconds={actionTimer.remainingSeconds}
               />
 
-              <LevelInfo
-                animationKey={animationKey}
-                currentLevel={currentLevel}
-                levelDurationMinutes={levelDurationMinutes}
-              />
-            </div>
-
-            {podiumSeason ? (
-              <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-2.5">
-                <div className="min-w-0">
-                  <div className="mdl:min-h-[9.2rem] flex min-h-[7.25rem] flex-col items-center justify-center rounded-[1.25rem] border border-white/10 bg-white/6 px-2.5 py-2 text-center shadow-[0_20px_50px_rgba(0,0,0,0.28)] backdrop-blur-sm sm:min-h-[8.5rem] sm:rounded-[1.75rem] sm:px-4 sm:py-2.5">
-                    <p className="text-sm leading-snug font-semibold break-keep text-white/78 sm:text-xl">
-                      {podiumSeason.label} 최근 우승자
-                    </p>
-                    <p className="mt-1 text-lg leading-tight font-semibold break-words text-white sm:mt-1.5 sm:text-xl">
-                      {podiumStatsQuery.isPending
-                        ? "불러오는 중"
-                        : (podiumStats?.recentWinner ?? "기록 없음")}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="min-w-0">
-                  <div className="mdl:min-h-[9.2rem] relative flex min-h-[7.25rem] flex-col items-center justify-center rounded-[1.25rem] border border-white/10 bg-white/6 px-2.5 py-2 text-center shadow-[0_20px_50px_rgba(0,0,0,0.28)] backdrop-blur-sm sm:min-h-[8.5rem] sm:rounded-[1.75rem] sm:px-4 sm:py-2.5">
-                    <Image
-                      aria-hidden="true"
-                      className="mdl:block pointer-events-none absolute top-0 left-1/2 z-10 hidden h-18 w-auto -translate-x-1/2 -translate-y-1/2"
-                      src="/ranking/crown-gold-hd.png"
-                      alt=""
-                      width={96}
-                      height={87}
-                    />
-                    <p className="text-sm leading-snug font-semibold break-keep text-amber-200 sm:text-xl">
-                      <span className="mdl:hidden inline-flex items-center justify-center gap-1">
-                        {podiumSeason.label} 최다 우승자
-                        <Image
-                          aria-hidden="true"
-                          className="h-5 w-auto shrink-0 sm:h-6"
-                          src="/ranking/crown-gold-hd.png"
-                          alt=""
-                          width={96}
-                          height={87}
-                        />
-                      </span>
-                      <span className="mdl:inline hidden">
-                        {podiumSeason.label} 최다 우승자
-                      </span>
-                    </p>
-                    <p className="mt-1 text-lg leading-tight font-semibold break-words text-white sm:mt-1.5 sm:text-xl">
-                      {podiumStatsQuery.isPending
-                        ? "불러오는 중"
-                        : (podiumStats?.topWinner ?? "기록 없음")}
-                    </p>
-                  </div>
+              <div className="min-w-0 mdl:col-start-3">
+                <div className="flex h-full min-h-[7.25rem] flex-col items-center justify-center rounded-[1.25rem] border border-white/10 bg-white/6 px-2.5 py-2 text-center shadow-[0_20px_50px_rgba(0,0,0,0.28)] backdrop-blur-sm sm:min-h-[8.5rem] sm:rounded-[1.75rem] sm:px-4 sm:py-2.5 mdl:min-h-[9.2rem] mdl:px-2">
+                  <p className="text-sm leading-snug font-semibold break-keep text-white/78 sm:text-xl mdl:text-base mdl:whitespace-nowrap xl:text-lg">
+                    {podiumSeason.label} 최근 우승자
+                  </p>
+                  <p className="mt-1 text-lg leading-tight font-semibold break-words text-white sm:mt-1.5 sm:text-xl mdl:text-lg mdl:whitespace-nowrap">
+                    {podiumStatsQuery.isPending
+                      ? "불러오는 중"
+                      : (podiumStats?.recentWinner ?? "기록 없음")}
+                  </p>
                 </div>
               </div>
-            ) : null}
-          </section>
+
+              <div className="min-w-0 mdl:col-start-4">
+                <div className="relative flex h-full min-h-[7.25rem] flex-col items-center justify-center rounded-[1.25rem] border border-white/10 bg-white/6 px-2.5 py-2 text-center shadow-[0_20px_50px_rgba(0,0,0,0.28)] backdrop-blur-sm sm:min-h-[8.5rem] sm:rounded-[1.75rem] sm:px-4 sm:py-2.5 mdl:min-h-[9.2rem] mdl:px-2">
+                  <Image
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-0 left-1/2 z-10 hidden h-18 w-auto -translate-x-1/2 -translate-y-1/2 mdl:block"
+                    src="/ranking/crown-gold-hd.png"
+                    alt=""
+                    width={96}
+                    height={87}
+                  />
+                  <p className="text-sm leading-snug font-semibold break-keep text-amber-200 sm:text-xl mdl:text-base mdl:whitespace-nowrap xl:text-lg">
+                    <span className="inline-flex items-center justify-center gap-1 mdl:hidden">
+                      {podiumSeason.label} 최다 우승자
+                      <Image
+                        aria-hidden="true"
+                        className="h-5 w-auto shrink-0 sm:h-6"
+                        src="/ranking/crown-gold-hd.png"
+                        alt=""
+                        width={96}
+                        height={87}
+                      />
+                    </span>
+                    <span className="hidden mdl:inline">
+                      {podiumSeason.label} 최다 우승자
+                    </span>
+                  </p>
+                  <p className="mt-1 text-lg leading-tight font-semibold break-words text-white sm:mt-1.5 sm:text-xl mdl:text-lg mdl:whitespace-nowrap">
+                    {podiumStatsQuery.isPending
+                      ? "불러오는 중"
+                      : (podiumStats?.topWinner ?? "기록 없음")}
+                  </p>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <ActionTimerDisplay
+              errorMessage={actionTimer.errorMessage}
+              remainingSeconds={actionTimer.remainingSeconds}
+            />
+          )}
 
           {podiumSeason && podiumStatsQuery.isError ? (
-            <p className="mt-3 text-center text-xs text-rose-200 lg:text-right">
+            <p className="mt-3 text-center text-xs text-rose-200 mdl:text-right">
               {getPodiumApiErrorMessage(
                 podiumStatsQuery.error,
                 "우승 통계를 불러오지 못했습니다."
@@ -382,7 +387,22 @@ export function TournamentTimerPage({
             animationKey={animationKey}
             currentLevel={currentLevel}
             message={blindMessage}
-          />
+          >
+            <LevelInfo
+              animationKey={animationKey}
+              currentLevel={currentLevel}
+              embedded
+              levelDurationMinutes={levelDurationMinutes}
+            />
+
+            <TimerDisplay
+              animationKey={animationKey}
+              embedded
+              formattedTime={formattedTime}
+              isBreak={currentLevel.isBreak}
+              isRunning={isRunning}
+            />
+          </BlindInfo>
         </div>
 
         <div>
@@ -402,7 +422,25 @@ export function TournamentTimerPage({
             soundEnabled={soundEnabled}
           />
         </div>
+
+        {currentGame ? <CurrentGamePanel game={currentGame} /> : null}
       </div>
+
+      <ActionTimerButton
+        compact={
+          isEndConfirmOpen ||
+          isGameSetupOpen ||
+          isSeasonRankingOpen ||
+          isWinnerCelebrationOpen
+        }
+        errorMessage={actionTimer.errorMessage}
+        isOpen={isActionTimerOpen}
+        isResetting={actionTimer.isResetting}
+        onClose={() => setIsActionTimerOpen(false)}
+        onOpen={() => setIsActionTimerOpen(true)}
+        onReset={actionTimer.resetTimer}
+        remainingSeconds={actionTimer.remainingSeconds}
+      />
 
       {isGameSetupOpen ? (
         <GameSetupModal

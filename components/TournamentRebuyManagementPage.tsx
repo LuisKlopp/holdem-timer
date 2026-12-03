@@ -4,17 +4,24 @@ import { ArrowLeft, Check, Loader2, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import type { TournamentGameType } from "@/api";
 import { getGameApiErrorMessage } from "@/api";
-import { useHoldemMembers } from "@/hooks";
+import { useActionTimer, useHoldemMembers } from "@/hooks";
 import type { TournamentRebuyStore } from "@/store";
 
+import ActionTimerButton from "./ActionTimerButton";
+
 type TournamentRebuyManagementPageProps = {
+  gameType: TournamentGameType;
+  seasonId: number;
   timerHref: string;
   timerLabel: string;
   useRebuyStore: TournamentRebuyStore;
 };
 
 export function TournamentRebuyManagementPage({
+  gameType,
+  seasonId,
   timerHref,
   timerLabel,
   useRebuyStore,
@@ -22,6 +29,11 @@ export function TournamentRebuyManagementPage({
   const [isEditingTodayMembers, setIsEditingTodayMembers] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
+  const actionTimerScope = useMemo(
+    () => ({ gameType, seasonId }),
+    [gameType, seasonId]
+  );
+  const actionTimer = useActionTimer(actionTimerScope);
   const decrementRebuy = useRebuyStore((state) => state.decrementRebuy);
   const entries = useRebuyStore((state) => state.entries);
   const hasHydrated = useRebuyStore((state) => state.hasHydrated);
@@ -298,6 +310,14 @@ export function TournamentRebuyManagementPage({
           </>
         )}
       </div>
+
+      <ActionTimerButton
+        compact
+        errorMessage={actionTimer.errorMessage}
+        isResetting={actionTimer.isResetting}
+        onReset={actionTimer.resetTimer}
+        remainingSeconds={actionTimer.remainingSeconds}
+      />
 
       {isResetConfirmOpen ? (
         <div

@@ -20,13 +20,13 @@ export const blindLevels: BlindLevel[] = [
   { level: 10, sb: 2000, bb: 4000, duration: 480, isBreak: false },
   { level: 11, sb: 2500, bb: 5000, duration: 420, isBreak: false },
   { level: 12, sb: 3000, bb: 6000, duration: 420, isBreak: false },
-  { level: 13, sb: 4000, bb: 8000, duration: 360, isBreak: false },
-  { level: 14, sb: 5000, bb: 10000, duration: 360, isBreak: false },
-  { level: 15, sb: 8000, bb: 16000, duration: 360, isBreak: false },
-  { level: 16, sb: 10000, bb: 20000, duration: 360, isBreak: false },
-  { level: 17, sb: 15000, bb: 30000, duration: 360, isBreak: false },
-  { level: 18, sb: 20000, bb: 40000, duration: 360, isBreak: false },
-  { level: 19, sb: 30000, bb: 60000, duration: 360, isBreak: false },
+  { level: 13, sb: 4000, bb: 8000, duration: 420, isBreak: false },
+  { level: 14, sb: 5000, bb: 10000, duration: 420, isBreak: false },
+  { level: 15, sb: 8000, bb: 16000, duration: 420, isBreak: false },
+  { level: 16, sb: 10000, bb: 20000, duration: 420, isBreak: false },
+  { level: 17, sb: 15000, bb: 30000, duration: 420, isBreak: false },
+  { level: 18, sb: 20000, bb: 40000, duration: 420, isBreak: false },
+  { level: 19, sb: 30000, bb: 60000, duration: 420, isBreak: false },
 ];
 
 export const feedbackTournamentBlindLevels: BlindLevel[] = [

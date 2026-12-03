@@ -3,6 +3,7 @@ import type { BlindLevel } from "@/lib/blindLevels";
 type LevelInfoProps = {
   animationKey: number;
   currentLevel: BlindLevel;
+  embedded?: boolean;
   levelDurationMinutes: number;
 };
 
@@ -12,19 +13,30 @@ const getLevelTitle = (level: BlindLevel) =>
 export default function LevelInfo({
   animationKey,
   currentLevel,
+  embedded = false,
 }: LevelInfoProps) {
   return (
-    <section className="mdl:h-42 h-32 sm:h-40">
+    <section
+      className={embedded ? "min-w-0" : "h-32 sm:h-40 mdl:h-42"}
+      aria-label={`현재 단계 ${getLevelTitle(currentLevel)}`}
+    >
       <div
         key={animationKey}
-        className="animate-level-flash mdl:p-5 flex h-full flex-col justify-center rounded-[1.25rem] p-2 sm:rounded-[1.75rem] sm:p-4"
+        className={
+          embedded
+            ? "animate-level-flash flex h-full flex-col justify-center text-center"
+            : "animate-level-flash flex h-full flex-col justify-center rounded-[1.25rem] p-2 sm:rounded-[1.75rem] sm:p-4 mdl:p-5"
+        }
       >
         <div className="flex flex-col gap-1.5 sm:gap-2.5">
-          <div className="mdl:text-left space-y-1.5 text-center sm:space-y-2">
-            <p className="mdl:text-sm text-[10px] font-semibold tracking-[0.14em] text-amber-200/70 uppercase sm:text-xs sm:tracking-[0.22em]">
-              Current Stage
-            </p>
-            <h1 className="font-dmdisplay mdl:text-[2.9rem] text-[2.05rem] leading-none text-amber-50 sm:text-5xl">
+          <div className="text-center">
+            <h1
+              className={
+                embedded
+                  ? "font-dmdisplay text-[clamp(2.5rem,4vw,3.8rem)] leading-none text-amber-50 xl:text-5xl"
+                  : "font-dmdisplay text-[2.05rem] leading-none text-amber-50 sm:text-5xl mdl:text-[2.9rem]"
+              }
+            >
               {getLevelTitle(currentLevel)}
             </h1>
           </div>
