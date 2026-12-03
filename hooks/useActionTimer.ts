@@ -18,9 +18,12 @@ const getRemainingSeconds = (timer: ActionTimerEvent | null) => {
     return ACTION_TIMER_DURATION_SECONDS;
   }
 
-  return Math.max(
-    0,
-    Math.ceil((new Date(timer.endsAt).getTime() - Date.now()) / 1000)
+  return Math.min(
+    timer.durationSeconds,
+    Math.max(
+      0,
+      Math.ceil((new Date(timer.endsAt).getTime() - Date.now()) / 1000)
+    )
   );
 };
 
