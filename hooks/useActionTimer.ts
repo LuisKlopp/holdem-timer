@@ -101,7 +101,9 @@ export const useActionTimer = (scope: TournamentGameScope) => {
       setTimer(nextTimer);
       setRemainingSeconds(ACTION_TIMER_DURATION_SECONDS);
     } catch {
-      setErrorMessage("25초 카운트를 시작하지 못했습니다.");
+      setErrorMessage(
+        `${ACTION_TIMER_DURATION_SECONDS}초 카운트를 시작하지 못했습니다.`
+      );
     } finally {
       setIsResetting(false);
     }

@@ -2,6 +2,8 @@
 
 import { TimerReset } from "lucide-react";
 
+import { ACTION_TIMER_DURATION_SECONDS } from "@/api";
+
 type ActionTimerButtonProps = {
   compact?: boolean;
   errorMessage: string | null;
@@ -28,7 +30,7 @@ export default function ActionTimerButton({
       <button
         className="btn-press-in fixed right-4 bottom-4 z-70 flex size-14 items-center justify-center rounded-full border border-amber-100/50 bg-amber-300 text-amber-950 shadow-[0_14px_40px_rgba(0,0,0,0.5)] mdl:hidden"
         type="button"
-        aria-label="25초 액션 타이머 다시 열기"
+        aria-label={`${ACTION_TIMER_DURATION_SECONDS}초 액션 타이머 다시 열기`}
         onClick={onOpen}
       >
         <TimerReset size={24} strokeWidth={2.5} />
@@ -51,7 +53,7 @@ export default function ActionTimerButton({
             : "h-[46svh] max-h-[24rem] min-h-64 w-[78vw] max-w-[24rem] rounded-[3rem]"
         }`}
         type="button"
-        aria-label={`액션 타이머를 25초로 ${remainingSeconds === 25 ? "시작" : "리셋"}`}
+        aria-label={`액션 타이머를 ${ACTION_TIMER_DURATION_SECONDS}초로 ${remainingSeconds === ACTION_TIMER_DURATION_SECONDS ? "시작" : "리셋"}`}
         disabled={isResetting}
         onClick={() => void onReset()}
       >

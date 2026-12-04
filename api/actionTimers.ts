@@ -2,7 +2,7 @@ import axios from "axios";
 
 import type { TournamentGameScope } from "./games";
 
-export const ACTION_TIMER_DURATION_SECONDS = 25;
+export const ACTION_TIMER_DURATION_SECONDS = 15;
 
 export type ActionTimerEvent = TournamentGameScope & {
   durationSeconds: number;
