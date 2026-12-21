@@ -4,8 +4,10 @@ import {
   ArrowLeft,
   CalendarDays,
   ChevronDown,
+  Gift,
   History,
   Loader2,
+  Trash2,
   UserRound,
   Users,
 } from "lucide-react";
@@ -19,11 +21,13 @@ import {
   type TournamentGameRecord,
   type TournamentGameType,
 } from "@/api";
-import { useTournamentGames } from "@/hooks";
+import { useDeleteTournamentGame, useTournamentGames } from "@/hooks";
 import {
   parseTournamentDateTimeForDisplay,
   TOURNAMENT_DISPLAY_TIME_ZONE,
 } from "@/lib";
+
+import GameDeleteConfirmModal from "./GameDeleteConfirmModal";
 
 type TournamentGameHistoryPageProps = {
   backHref: string;
@@ -48,7 +52,17 @@ const formatGameTime = (value: string) =>
     timeZone: TOURNAMENT_DISPLAY_TIME_ZONE,
   }).format(parseTournamentDateTimeForDisplay(value));
 
-function GameHistoryCard({ game }: { game: TournamentGameRecord }) {
+type GameHistoryCardProps = {
+  game: TournamentGameRecord;
+  isDeleting: boolean;
+  onDelete: () => void;
+};
+
+function GameHistoryCard({
+  game,
+  isDeleting,
+  onDelete,
+}: GameHistoryCardProps) {
   const players = getTournamentGamePlayers(game);
   const dealer = getTournamentGameDealer(game);
 
@@ -72,6 +86,12 @@ function GameHistoryCard({ game }: { game: TournamentGameRecord }) {
               참가자 {players.length}명 · 딜러{" "}
               {dealer?.nicknameSnapshot ?? "확인 불가"}
             </p>
+            {game.isMysteryBounty ? (
+              <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-amber-100/65">
+                <Gift size={13} />
+                미스터리 바운티 게임
+              </p>
+            ) : null}
           </div>
           <ChevronDown
             className="mt-1 shrink-0 text-white/45 transition group-open:rotate-180"
@@ -109,6 +129,30 @@ function GameHistoryCard({ game }: { game: TournamentGameRecord }) {
             </span>
           </p>
         </div>
+
+        {game.isMysteryBounty && game.mysteryBountyPlayer ? (
+          <div className="flex items-center gap-2 rounded-xl border border-amber-200/16 bg-amber-200/8 px-3 py-3">
+            <Gift className="shrink-0 text-amber-100/70" size={17} />
+            <p className="text-sm font-bold text-white/75">
+              미스터리 바운티{" "}
+              <span className="text-amber-100">
+                {game.mysteryBountyPlayer.nicknameSnapshot}
+              </span>
+            </p>
+          </div>
+        ) : null}
+
+        <div className="flex justify-end border-t border-white/8 pt-4">
+          <button
+            className="btn-press-in inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-rose-200/16 bg-rose-200/7 px-4 text-xs font-bold text-rose-100/75 transition hover:bg-rose-200/12 disabled:cursor-not-allowed disabled:opacity-40"
+            type="button"
+            disabled={isDeleting}
+            onClick={onDelete}
+          >
+            <Trash2 size={14} />
+            {isDeleting ? "삭제 중..." : "기록 삭제"}
+          </button>
+        </div>
       </div>
     </details>
   );
@@ -121,11 +165,14 @@ export function TournamentGameHistoryPage({
   title,
 }: TournamentGameHistoryPageProps) {
   const [page, setPage] = useState(1);
+  const [gamePendingDelete, setGamePendingDelete] =
+    useState<TournamentGameRecord | null>(null);
   const gameScope = useMemo(
     () => ({ gameType, seasonId }),
     [gameType, seasonId]
   );
   const gamesQuery = useTournamentGames(gameScope, page, 20);
+  const deleteGameMutation = useDeleteTournamentGame(gameScope);
   const gameHistory = gamesQuery.data?.items ?? [];
   const pagination = gamesQuery.data?.pagination;
 
@@ -192,7 +239,18 @@ export function TournamentGameHistoryPage({
         ) : gameHistory.length > 0 ? (
           <section className="grid gap-3">
             {gameHistory.map((game) => (
-              <GameHistoryCard game={game} key={game.id} />
+              <GameHistoryCard
+                game={game}
+                isDeleting={
+                  deleteGameMutation.isPending &&
+                  gamePendingDelete?.id === game.id
+                }
+                key={game.id}
+                onDelete={() => {
+                  deleteGameMutation.reset();
+                  setGamePendingDelete(game);
+                }}
+              />
             ))}
 
             {pagination && pagination.totalPages > 1 ? (
@@ -233,6 +291,36 @@ export function TournamentGameHistoryPage({
           </section>
         )}
       </div>
+
+      {gamePendingDelete ? (
+        <GameDeleteConfirmModal
+          errorMessage={
+            deleteGameMutation.isError
+              ? getGameApiErrorMessage(
+                  deleteGameMutation.error,
+                  "게임 기록을 삭제하지 못했습니다."
+                )
+              : undefined
+          }
+          game={gamePendingDelete}
+          isSubmitting={deleteGameMutation.isPending}
+          onCancel={() => {
+            if (!deleteGameMutation.isPending) {
+              setGamePendingDelete(null);
+            }
+          }}
+          onConfirm={() => {
+            deleteGameMutation.mutate(gamePendingDelete.id, {
+              onSuccess: () => {
+                setGamePendingDelete(null);
+                if (gameHistory.length === 1 && page > 1) {
+                  setPage((currentPage) => currentPage - 1);
+                }
+              },
+            });
+          }}
+        />
+      ) : null}
     </main>
   );
 }

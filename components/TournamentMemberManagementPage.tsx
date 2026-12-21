@@ -66,8 +66,7 @@ export function TournamentMemberManagementPage({
     playerIds.length >= 1 &&
     playerIds.length <= 10 &&
     new Set(playerIds).size === playerIds.length &&
-    dealer !== null &&
-    !playerIds.includes(dealer.id);
+    dealer !== null;
 
   const handleStartGame = () => {
     if (activeGameQuery.isError) {
@@ -87,6 +86,7 @@ export function TournamentMemberManagementPage({
       {
         ...gameScope,
         dealerId: dealer.id,
+        isMysteryBounty: false,
         playerIds,
       },
       {
@@ -116,15 +116,9 @@ export function TournamentMemberManagementPage({
     const isPlayer = playerIds.includes(member.id);
 
     if (selectionMode === "dealer") {
-      if (!isPlayer) {
-        setDealer((currentDealer) =>
-          currentDealer?.id === member.id ? null : member
-        );
-      }
-      return;
-    }
-
-    if (dealer?.id === member.id) {
+      setDealer((currentDealer) =>
+        currentDealer?.id === member.id ? null : member
+      );
       return;
     }
 
@@ -281,18 +275,26 @@ export function TournamentMemberManagementPage({
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {activePlayers.map((participant) => (
                 <div
-                  className="flex min-h-13 items-center justify-between gap-2 rounded-2xl border border-amber-200/50 bg-amber-200 px-3 text-sm font-black text-black"
+                  className={`flex min-h-13 items-center justify-between gap-2 rounded-2xl border px-3 text-sm font-black ${
+                    activeDealer?.id === participant.id
+                      ? "border-sky-200/50 bg-sky-200 text-sky-950"
+                      : "border-amber-200/50 bg-amber-200 text-black"
+                  }`}
                   key={participant.id}
                 >
                   <span className="min-w-0 break-words">
                     {participant.nicknameSnapshot}
                   </span>
                   <span className="flex shrink-0 items-center gap-1 text-[10px]">
-                    참가 <Check size={16} />
+                    {activeDealer?.id === participant.id ? "딜플" : "참가"}{" "}
+                    <Check size={16} />
                   </span>
                 </div>
               ))}
-              {activeDealer ? (
+              {activeDealer &&
+              !activePlayers.some(
+                (participant) => participant.id === activeDealer.id
+              ) ? (
                 <div className="flex min-h-13 items-center justify-between gap-2 rounded-2xl border border-sky-200/50 bg-sky-200 px-3 text-sm font-black text-sky-950">
                   <span className="min-w-0 break-words">
                     {activeDealer.nicknameSnapshot}
@@ -331,8 +333,7 @@ export function TournamentMemberManagementPage({
               {membersQuery.data.map((member) => {
                 const isSelected = playerIds.includes(member.id);
                 const isDealer = dealer?.id === member.id;
-                const isRoleConflict =
-                  selectionMode === "players" ? isDealer : isSelected;
+                const isPlayerDealer = isSelected && isDealer;
                 const isLimitReached =
                   selectionMode === "players" &&
                   players.length >= 10 &&
@@ -348,7 +349,7 @@ export function TournamentMemberManagementPage({
                           : "btn-press-in flex min-h-13 items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/6 px-3 text-left text-sm font-bold text-white/82 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
                     }
                     type="button"
-                    disabled={isRoleConflict || isLimitReached}
+                    disabled={isLimitReached}
                     key={member.id}
                     onClick={() => handleMemberClick(member)}
                   >
@@ -357,7 +358,7 @@ export function TournamentMemberManagementPage({
                     </span>
                     {isSelected || isDealer ? (
                       <span className="flex shrink-0 items-center gap-1 text-[10px] font-black">
-                        {isDealer ? "딜러" : "참가"}
+                        {isPlayerDealer ? "딜플" : isDealer ? "딜러" : "참가"}
                         <Check size={16} />
                       </span>
                     ) : null}

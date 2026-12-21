@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   completeTournamentGame,
   createTournamentGame,
+  deleteTournamentGame,
   getActiveTournamentGame,
   getTournamentGames,
   type TournamentGameScope,
@@ -81,6 +82,21 @@ export const useEndTournamentGame = (scope: TournamentGameScope) => {
         tournamentGameQueryKeys.detail(game.id),
         game
       );
+      return invalidateTournamentGames();
+    },
+  });
+};
+
+export const useDeleteTournamentGame = (scope: TournamentGameScope) => {
+  const queryClient = useQueryClient();
+  const invalidateTournamentGames = useInvalidateTournamentGames(scope);
+
+  return useMutation({
+    mutationFn: deleteTournamentGame,
+    onSuccess: ({ id }) => {
+      queryClient.removeQueries({
+        queryKey: tournamentGameQueryKeys.detail(id),
+      });
       return invalidateTournamentGames();
     },
   });

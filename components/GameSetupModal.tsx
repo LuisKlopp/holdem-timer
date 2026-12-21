@@ -1,6 +1,14 @@
 "use client";
 
-import { Check, Loader2, Search, UserRound, Users, X } from "lucide-react";
+import {
+  Check,
+  Gift,
+  Loader2,
+  Search,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { getPodiumApiErrorMessage, type HoldemMember } from "@/api";
@@ -12,7 +20,11 @@ type SelectionMode = "players" | "dealer";
 
 type GameSetupModalProps = {
   onCancel: () => void;
-  onConfirm: (players: HoldemMember[], dealer: HoldemMember) => void;
+  onConfirm: (
+    players: HoldemMember[],
+    dealer: HoldemMember,
+    isMysteryBounty: boolean
+  ) => void;
   errorMessage?: string;
   isSubmitting?: boolean;
 };
@@ -27,6 +39,7 @@ export default function GameSetupModal({
 }: GameSetupModalProps) {
   const membersQuery = useHoldemMembers();
   const [dealer, setDealer] = useState<HoldemMember | null>(null);
+  const [isMysteryBounty, setIsMysteryBounty] = useState(false);
   const [players, setPlayers] = useState<HoldemMember[]>([]);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [selectionMode, setSelectionMode] = useState<SelectionMode>("players");
@@ -63,19 +76,11 @@ export default function GameSetupModal({
 
   const handleMemberClick = (member: HoldemMember) => {
     if (selectionMode === "dealer") {
-      if (isPlayerSelected(member)) {
-        return;
-      }
-
       setDealer((currentDealer) =>
         currentDealer && getMemberKey(currentDealer) === getMemberKey(member)
           ? null
           : member
       );
-      return;
-    }
-
-    if (isDealerSelected(member)) {
       return;
     }
 
@@ -104,8 +109,7 @@ export default function GameSetupModal({
     players.length > 0 &&
     players.length <= MAX_PLAYER_COUNT &&
     new Set(players.map((player) => player.id)).size === players.length &&
-    dealer !== null &&
-    !players.some((player) => player.id === dealer.id);
+    dealer !== null;
 
   return (
     <div
@@ -190,7 +194,7 @@ export default function GameSetupModal({
           <p className="mb-3 text-sm font-semibold text-white/55">
             {selectionMode === "players"
               ? "게임에 참여할 플레이어를 선택하세요. 최대 10명까지 가능합니다."
-              : "플레이어를 제외한 멤버 중 딜러 1명을 선택하세요."}
+              : "선택한 플레이어를 포함해 딜러 1명을 선택하세요. 플레이어가 딜러를 겸할 수 있습니다."}
           </p>
 
           {membersQuery.isPending ? (
@@ -219,14 +223,12 @@ export default function GameSetupModal({
               {filteredMembers.map((member) => {
                 const playerSelected = isPlayerSelected(member);
                 const dealerSelected = isDealerSelected(member);
-                const isRoleConflict =
-                  selectionMode === "players" ? dealerSelected : playerSelected;
                 const isLimitReached =
                   selectionMode === "players" &&
                   players.length >= MAX_PLAYER_COUNT &&
                   !playerSelected;
-                const isDisabled = isRoleConflict || isLimitReached;
                 const isSelected = playerSelected || dealerSelected;
+                const isPlayerDealer = playerSelected && dealerSelected;
 
                 return (
                   <button
@@ -238,7 +240,7 @@ export default function GameSetupModal({
                           : "border-white/10 bg-white/6 text-white/82 hover:bg-white/10"
                     }`}
                     type="button"
-                    disabled={isDisabled}
+                    disabled={isLimitReached}
                     key={getMemberKey(member)}
                     onClick={() => handleMemberClick(member)}
                   >
@@ -247,7 +249,11 @@ export default function GameSetupModal({
                     </span>
                     {isSelected ? (
                       <span className="flex shrink-0 items-center gap-1 text-[10px] font-black">
-                        {dealerSelected ? "딜러" : "참가"}
+                        {isPlayerDealer
+                          ? "딜플"
+                          : dealerSelected
+                            ? "딜러"
+                            : "참가"}
                         <Check size={15} />
                       </span>
                     ) : null}
@@ -270,6 +276,37 @@ export default function GameSetupModal({
               {errorMessage}
             </p>
           ) : null}
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-2 text-white/48">
+              <Gift className="shrink-0" size={15} />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white/60">
+                  미스터리 바운티
+                </p>
+                <p className="mt-0.5 text-[11px] text-white/35">
+                  선택된 플레이어 중 한 명을 종료할 때 공개합니다.
+                </p>
+              </div>
+            </div>
+            <button
+              className={`relative h-7 w-12 shrink-0 rounded-full border transition ${
+                isMysteryBounty
+                  ? "border-amber-200/45 bg-amber-200/22"
+                  : "border-white/12 bg-white/6"
+              }`}
+              type="button"
+              role="switch"
+              aria-checked={isMysteryBounty}
+              aria-label="미스터리 바운티 사용"
+              onClick={() => setIsMysteryBounty((enabled) => !enabled)}
+            >
+              <span
+                className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full transition ${
+                  isMysteryBounty ? "left-6 bg-amber-100" : "left-1 bg-white/45"
+                }`}
+              />
+            </button>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <button
               className="btn-press-in min-h-12 rounded-full border border-white/10 bg-white/6 px-6 text-sm font-bold text-white/70 hover:bg-white/10"
@@ -283,7 +320,9 @@ export default function GameSetupModal({
               className="btn-press-in min-h-12 rounded-full bg-amber-200 px-7 text-sm font-black text-black shadow-[0_12px_30px_rgba(251,191,36,0.2)] disabled:cursor-not-allowed disabled:bg-white/12 disabled:text-white/30 disabled:shadow-none"
               type="button"
               disabled={!canStartGame || isSubmitting}
-              onClick={() => dealer && onConfirm(players, dealer)}
+              onClick={() =>
+                dealer && onConfirm(players, dealer, isMysteryBounty)
+              }
             >
               {isSubmitting ? "서버에 저장 중..." : "멤버와 딜러 확정 후 시작"}
             </button>

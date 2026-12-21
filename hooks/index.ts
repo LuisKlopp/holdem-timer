@@ -15,6 +15,7 @@ export {
   tournamentGameQueryKeys,
   useActiveTournamentGame,
   useCreateTournamentGame,
+  useDeleteTournamentGame,
   useEndTournamentGame,
   useTournamentGames,
 } from "./useTournamentGames";

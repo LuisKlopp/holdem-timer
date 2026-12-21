@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, UserRound, Users } from "lucide-react";
+import { ChevronDown, Gift, UserRound, Users } from "lucide-react";
 
 import {
   getTournamentGameDealer,
@@ -41,6 +41,12 @@ export default function CurrentGamePanel({ game }: CurrentGamePanelProps) {
             참가자 {players.length}명 · 딜러{" "}
             {dealer?.nicknameSnapshot ?? "확인 불가"}
           </p>
+          {game.isMysteryBounty ? (
+            <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-100/55">
+              <Gift size={12} />
+              미스터리 바운티 진행 중
+            </p>
+          ) : null}
         </div>
 
       </div>

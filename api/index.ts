@@ -9,6 +9,8 @@ export {
   completeTournamentGame,
   createTournamentGame,
   type CreateTournamentGameInput,
+  deleteTournamentGame,
+  type DeleteTournamentGameResult,
   getActiveTournamentGame,
   getGameApiErrorMessage,
   getTournamentGame,

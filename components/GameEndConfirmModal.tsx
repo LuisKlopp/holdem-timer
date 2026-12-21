@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleStop, X } from "lucide-react";
+import { CircleStop, Gift, X } from "lucide-react";
 import { useEffect } from "react";
 
 import {
@@ -86,6 +86,13 @@ export default function GameEndConfirmModal({
             </p>
           </div>
         </div>
+
+        {game.isMysteryBounty ? (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200/14 bg-amber-200/7 px-3 py-2.5 text-xs font-semibold text-amber-100/75">
+            <Gift className="shrink-0" size={15} />
+            게임 종료 후 미스터리 바운티가 공개됩니다.
+          </div>
+        ) : null}
 
         {errorMessage ? (
           <p className="mt-4 text-sm font-semibold text-rose-200">

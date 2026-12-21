@@ -8,7 +8,7 @@ export type TournamentGameParticipant = {
   id: number;
   memberId: number | null;
   nicknameSnapshot: string;
-  role: "PLAYER" | "DEALER";
+  role: "PLAYER" | "DEALER" | "PLAYER_DEALER";
   sortOrder: number | null;
 };
 
@@ -17,6 +17,8 @@ export type TournamentGameRecord = {
   gameType: TournamentGameType;
   seasonId: number;
   status: TournamentGameStatus;
+  isMysteryBounty: boolean;
+  mysteryBountyPlayer: TournamentGameParticipant | null;
   startedAt: string;
   endedAt: string | null;
   createdAt: string;
@@ -34,6 +36,10 @@ export type PaginatedTournamentGames = {
   };
 };
 
+export type DeleteTournamentGameResult = {
+  id: string;
+};
+
 export type TournamentGameScope = {
   gameType: TournamentGameType;
   seasonId: number;
@@ -42,6 +48,7 @@ export type TournamentGameScope = {
 export type CreateTournamentGameInput = TournamentGameScope & {
   playerIds: number[];
   dealerId: number;
+  isMysteryBounty: boolean;
 };
 
 type ApiErrorResponse = {
@@ -79,6 +86,7 @@ const unwrapResponse = <T>(response: WrappedResponse<T>): T => {
 
 const validateCreateTournamentGameInput = ({
   dealerId,
+  isMysteryBounty,
   playerIds,
 }: CreateTournamentGameInput) => {
   if (playerIds.length < 1 || playerIds.length > 10) {
@@ -93,14 +101,18 @@ const validateCreateTournamentGameInput = ({
     throw new Error("딜러를 1명 선택해 주세요.");
   }
 
-  if (playerIds.includes(dealerId)) {
-    throw new Error("딜러와 플레이어는 중복될 수 없습니다.");
+  if (typeof isMysteryBounty !== "boolean") {
+    throw new Error("미스터리 바운티 설정을 확인해 주세요.");
   }
 };
 
 export const getTournamentGamePlayers = (game: TournamentGameRecord) =>
   game.participants
-    .filter((participant) => participant.role === "PLAYER")
+    .filter(
+      (participant) =>
+        participant.role === "PLAYER" ||
+        participant.role === "PLAYER_DEALER"
+    )
     .sort(
       (left, right) =>
         (left.sortOrder ?? Number.MAX_SAFE_INTEGER) -
@@ -108,7 +120,11 @@ export const getTournamentGamePlayers = (game: TournamentGameRecord) =>
     );
 
 export const getTournamentGameDealer = (game: TournamentGameRecord) =>
-  game.participants.find((participant) => participant.role === "DEALER") ??
+  game.participants.find(
+    (participant) =>
+      participant.role === "DEALER" ||
+      participant.role === "PLAYER_DEALER"
+  ) ??
   null;
 
 export const createTournamentGame = async (
@@ -144,6 +160,15 @@ export const completeTournamentGame = async (gameId: string) => {
   const response = await gamesApi.patch<WrappedResponse<TournamentGameRecord>>(
     `/games/${gameId}/complete`
   );
+
+  return unwrapResponse(response.data);
+};
+
+export const deleteTournamentGame = async (gameId: string) => {
+  requireApiUrl();
+  const response = await gamesApi.delete<
+    WrappedResponse<DeleteTournamentGameResult>
+  >(`/games/${gameId}`);
 
   return unwrapResponse(response.data);
 };

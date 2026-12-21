@@ -11,6 +11,7 @@ import {
   getTournamentGameDealer,
   getTournamentGamePlayers,
   type HoldemMember,
+  type TournamentGameParticipant,
   type TournamentGameType,
   type WinnerCelebration,
 } from "@/api";
@@ -37,6 +38,7 @@ import CurrentGamePanel from "./CurrentGamePanel";
 import GameEndConfirmModal from "./GameEndConfirmModal";
 import GameSetupModal from "./GameSetupModal";
 import LevelInfo from "./LevelInfo";
+import MysteryBountyRevealModal from "./MysteryBountyRevealModal";
 import SeasonRankingModal from "./SeasonRankingModal";
 import TimerDisplay from "./TimerDisplay";
 import WinnerCelebrationModal from "./WinnerCelebrationModal";
@@ -71,6 +73,8 @@ export function TournamentTimerPage({
   const [isGameSetupOpen, setIsGameSetupOpen] = useState(false);
   const [isSeasonRankingOpen, setIsSeasonRankingOpen] = useState(false);
   const [isWinnerCelebrationOpen, setIsWinnerCelebrationOpen] = useState(false);
+  const [mysteryBountyPlayer, setMysteryBountyPlayer] =
+    useState<TournamentGameParticipant | null>(null);
   const [celebrationWinner, setCelebrationWinner] =
     useState<WinnerCelebration | null>(null);
   const lastCelebrationIdRef = useRef<string | null>(null);
@@ -192,12 +196,14 @@ export function TournamentTimerPage({
 
   const handleGameSetupConfirm = (
     players: HoldemMember[],
-    dealer: HoldemMember
+    dealer: HoldemMember,
+    isMysteryBounty: boolean
   ) => {
     createGameMutation.mutate(
       {
         ...gameScope,
         dealerId: dealer.id,
+        isMysteryBounty,
         playerIds: players.map((player) => player.id),
       },
       {
@@ -214,10 +220,11 @@ export function TournamentTimerPage({
     }
 
     endGameMutation.mutate(currentGame.id, {
-      onSuccess: () => {
+      onSuccess: (completedGame) => {
         clearGame();
         reset();
         setIsEndConfirmOpen(false);
+        setMysteryBountyPlayer(completedGame.mysteryBountyPlayer);
       },
     });
   };
@@ -431,7 +438,8 @@ export function TournamentTimerPage({
           isEndConfirmOpen ||
           isGameSetupOpen ||
           isSeasonRankingOpen ||
-          isWinnerCelebrationOpen
+          isWinnerCelebrationOpen ||
+          mysteryBountyPlayer !== null
         }
         errorMessage={actionTimer.errorMessage}
         isOpen={isActionTimerOpen}
@@ -513,6 +521,13 @@ export function TournamentTimerPage({
               }
             );
           }}
+        />
+      ) : null}
+
+      {mysteryBountyPlayer ? (
+        <MysteryBountyRevealModal
+          player={mysteryBountyPlayer}
+          onClose={() => setMysteryBountyPlayer(null)}
         />
       ) : null}
 
