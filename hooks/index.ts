@@ -14,6 +14,7 @@ export {
 export {
   tournamentGameQueryKeys,
   useActiveTournamentGame,
+  useCompleteTournamentGameRanking,
   useCreateTournamentGame,
   useDeleteTournamentGame,
   useEndTournamentGame,

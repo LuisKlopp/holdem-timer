@@ -1,6 +1,9 @@
 import axios, { AxiosError } from "axios";
 
-export type TournamentGameType = "ELIO_HOLDEM" | "FEEDBACK_TOURNAMENT";
+export type TournamentGameType =
+  | "ELIO_HOLDEM"
+  | "FEEDBACK_TOURNAMENT"
+  | "BACK_HOLDEM";
 
 export type TournamentGameStatus = "ACTIVE" | "COMPLETED";
 
@@ -10,6 +13,7 @@ export type TournamentGameParticipant = {
   nicknameSnapshot: string;
   role: "PLAYER" | "DEALER" | "PLAYER_DEALER";
   sortOrder: number | null;
+  finishPosition: number | null;
 };
 
 export type TournamentGameRecord = {
@@ -47,7 +51,7 @@ export type TournamentGameScope = {
 
 export type CreateTournamentGameInput = TournamentGameScope & {
   playerIds: number[];
-  dealerId: number;
+  dealerId?: number;
   isMysteryBounty: boolean;
 };
 
@@ -86,18 +90,26 @@ const unwrapResponse = <T>(response: WrappedResponse<T>): T => {
 
 const validateCreateTournamentGameInput = ({
   dealerId,
+  gameType,
   isMysteryBounty,
   playerIds,
 }: CreateTournamentGameInput) => {
-  if (playerIds.length < 1 || playerIds.length > 10) {
-    throw new Error("플레이어는 1명 이상 10명 이하로 선택해 주세요.");
+  const minimumPlayerCount = gameType === "BACK_HOLDEM" ? 2 : 1;
+
+  if (
+    playerIds.length < minimumPlayerCount ||
+    playerIds.length > 10
+  ) {
+    throw new Error(
+      `플레이어는 ${minimumPlayerCount}명 이상 10명 이하로 선택해 주세요.`
+    );
   }
 
   if (new Set(playerIds).size !== playerIds.length) {
     throw new Error("같은 플레이어를 중복으로 선택할 수 없습니다.");
   }
 
-  if (!Number.isInteger(dealerId)) {
+  if (gameType !== "BACK_HOLDEM" && !Number.isInteger(dealerId)) {
     throw new Error("딜러를 1명 선택해 주세요.");
   }
 
@@ -159,6 +171,19 @@ export const completeTournamentGame = async (gameId: string) => {
   requireApiUrl();
   const response = await gamesApi.patch<WrappedResponse<TournamentGameRecord>>(
     `/games/${gameId}/complete`
+  );
+
+  return unwrapResponse(response.data);
+};
+
+export const completeTournamentGameRanking = async (
+  gameId: string,
+  participantIds: number[]
+) => {
+  requireApiUrl();
+  const response = await gamesApi.patch<WrappedResponse<TournamentGameRecord>>(
+    `/games/${gameId}/complete-ranking`,
+    { participantIds }
   );
 
   return unwrapResponse(response.data);

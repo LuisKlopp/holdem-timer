@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   completeTournamentGame,
+  completeTournamentGameRanking,
   createTournamentGame,
   deleteTournamentGame,
   getActiveTournamentGame,
@@ -76,6 +77,31 @@ export const useEndTournamentGame = (scope: TournamentGameScope) => {
 
   return useMutation({
     mutationFn: completeTournamentGame,
+    onSuccess: (game) => {
+      queryClient.setQueryData(tournamentGameQueryKeys.active(scope), null);
+      queryClient.setQueryData(
+        tournamentGameQueryKeys.detail(game.id),
+        game
+      );
+      return invalidateTournamentGames();
+    },
+  });
+};
+
+export const useCompleteTournamentGameRanking = (
+  scope: TournamentGameScope
+) => {
+  const queryClient = useQueryClient();
+  const invalidateTournamentGames = useInvalidateTournamentGames(scope);
+
+  return useMutation({
+    mutationFn: ({
+      gameId,
+      participantIds,
+    }: {
+      gameId: string;
+      participantIds: number[];
+    }) => completeTournamentGameRanking(gameId, participantIds),
     onSuccess: (game) => {
       queryClient.setQueryData(tournamentGameQueryKeys.active(scope), null);
       queryClient.setQueryData(

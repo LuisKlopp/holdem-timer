@@ -7,6 +7,7 @@ export {
 } from "./actionTimers";
 export {
   completeTournamentGame,
+  completeTournamentGameRanking,
   createTournamentGame,
   type CreateTournamentGameInput,
   deleteTournamentGame,
