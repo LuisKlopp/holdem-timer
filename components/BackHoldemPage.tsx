@@ -7,6 +7,7 @@ import {
   History,
   Loader2,
   RotateCcw,
+  Trash2,
   Trophy,
   Users,
 } from "lucide-react";
@@ -17,12 +18,14 @@ import {
   getGameApiErrorMessage,
   getTournamentGamePlayers,
   type HoldemMember,
+  type TournamentGameRecord,
 } from "@/api";
 import { CURRENT_SEASON } from "@/constants";
 import {
   useActiveTournamentGame,
   useCompleteTournamentGameRanking,
   useCreateTournamentGame,
+  useDeleteTournamentGame,
   useTournamentGames,
 } from "@/hooks";
 import {
@@ -31,6 +34,7 @@ import {
 } from "@/lib";
 
 import BackHoldemSetupModal from "./BackHoldemSetupModal";
+import GameDeleteConfirmModal from "./GameDeleteConfirmModal";
 
 const gameScope = {
   gameType: "BACK_HOLDEM" as const,
@@ -52,6 +56,8 @@ type RankingDraft = {
 
 export default function BackHoldemPage() {
   const [isSetupOpen, setIsSetupOpen] = useState(false);
+  const [gamePendingDelete, setGamePendingDelete] =
+    useState<TournamentGameRecord | null>(null);
   const [rankingDraft, setRankingDraft] = useState<RankingDraft>({
     gameId: null,
     participantIds: [],
@@ -59,6 +65,7 @@ export default function BackHoldemPage() {
   const activeGameQuery = useActiveTournamentGame(gameScope);
   const gamesQuery = useTournamentGames(gameScope, 1, 10);
   const createGameMutation = useCreateTournamentGame(gameScope);
+  const deleteGameMutation = useDeleteTournamentGame(gameScope);
   const completeRankingMutation =
     useCompleteTournamentGameRanking(gameScope);
   const currentGame = activeGameQuery.data ?? null;
@@ -86,7 +93,7 @@ export default function BackHoldemPage() {
       return;
     }
 
-    const storageKey = `back-holdem-ranking:${currentGame.id}`;
+    const storageKey = `back-holdem-elimination-order:${currentGame.id}`;
     const validIds = new Set(
       getTournamentGamePlayers(currentGame).map((player) => player.id)
     );
@@ -116,7 +123,7 @@ export default function BackHoldemPage() {
     }
 
     window.localStorage.setItem(
-      `back-holdem-ranking:${currentGame.id}`,
+      `back-holdem-elimination-order:${currentGame.id}`,
       JSON.stringify(rankingDraft.participantIds)
     );
   }, [currentGame?.id, rankingDraft]);
@@ -199,12 +206,17 @@ export default function BackHoldemPage() {
             <section className="rounded-3xl border border-white/10 bg-white/6 p-4 shadow-[0_18px_50px_rgba(0,0,0,0.28)]">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold text-white/45">전체 순위 입력</p>
+                  <p className="text-xs font-bold text-white/45">
+                    탈락 순서 입력
+                  </p>
                   <h2 className="mt-1 text-xl font-black text-white">
                     {rankedIds.length < players.length
-                      ? `${rankedIds.length + 1}위 선택`
+                      ? `${players.length - rankedIds.length}위 선택`
                       : "순위 입력 완료"}
                   </h2>
+                  <p className="mt-1 text-xs font-medium text-white/40">
+                    탈락한 플레이어를 바로 눌러주세요.
+                  </p>
                 </div>
                 <button
                   className="btn-press-in inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-white/6 px-3 text-xs font-bold text-white/60 disabled:opacity-30"
@@ -224,8 +236,8 @@ export default function BackHoldemPage() {
                       className="flex min-h-11 items-center gap-3 rounded-xl bg-black/20 px-3"
                       key={player.id}
                     >
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-200/12 text-xs font-black text-amber-100">
-                        {index + 1}
+                      <span className="flex h-7 w-9 shrink-0 items-center justify-center rounded-full bg-amber-200/12 text-xs font-black text-amber-100">
+                        {players.length - index}위
                       </span>
                       <span className="min-w-0 flex-1 truncate text-sm font-bold text-white/80">
                         {player.nicknameSnapshot}
@@ -272,12 +284,12 @@ export default function BackHoldemPage() {
                   completeRankingMutation.mutate(
                     {
                       gameId: currentGame.id,
-                      participantIds: rankedIds,
+                      participantIds: [...rankedIds].reverse(),
                     },
                     {
                       onSuccess: () => {
                         window.localStorage.removeItem(
-                          `back-holdem-ranking:${currentGame.id}`
+                          `back-holdem-elimination-order:${currentGame.id}`
                         );
                         setRankingDraft({
                           gameId: null,
@@ -301,7 +313,7 @@ export default function BackHoldemPage() {
             </div>
             <h2 className="mt-4 text-xl font-black">새 게임을 시작하세요</h2>
             <p className="mt-2 text-sm leading-6 text-white/48">
-              참여 인원을 정하고 게임 종료 후 1위부터 순서대로 기록합니다.
+              참여 인원을 정하고 탈락할 때마다 꼴등부터 순서대로 기록합니다.
             </p>
             <button
               className="btn-press-in mt-5 min-h-12 w-full rounded-full bg-amber-200 px-5 text-sm font-black text-black"
@@ -368,6 +380,20 @@ export default function BackHoldemPage() {
                           </span>
                         </div>
                       ))}
+
+                      <div className="mt-1 flex justify-end border-t border-white/8 pt-3">
+                        <button
+                          className="btn-press-in inline-flex min-h-10 items-center gap-1.5 rounded-full border border-rose-200/16 bg-rose-200/7 px-4 text-xs font-bold text-rose-100/75 hover:bg-rose-200/12"
+                          type="button"
+                          onClick={() => {
+                            deleteGameMutation.reset();
+                            setGamePendingDelete(game);
+                          }}
+                        >
+                          <Trash2 size={14} />
+                          기록 삭제
+                        </button>
+                      </div>
                     </div>
                   </details>
                 );
@@ -408,6 +434,31 @@ export default function BackHoldemPage() {
                 onSuccess: () => setIsSetupOpen(false),
               }
             );
+          }}
+        />
+      ) : null}
+
+      {gamePendingDelete ? (
+        <GameDeleteConfirmModal
+          errorMessage={
+            deleteGameMutation.isError
+              ? getGameApiErrorMessage(
+                  deleteGameMutation.error,
+                  "게임 기록을 삭제하지 못했습니다."
+                )
+              : undefined
+          }
+          game={gamePendingDelete}
+          isSubmitting={deleteGameMutation.isPending}
+          onCancel={() => {
+            if (!deleteGameMutation.isPending) {
+              setGamePendingDelete(null);
+            }
+          }}
+          onConfirm={() => {
+            deleteGameMutation.mutate(gamePendingDelete.id, {
+              onSuccess: () => setGamePendingDelete(null),
+            });
           }}
         />
       ) : null}
